@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f6f7fb">
+  <title>Taskflow — Simple Task Manager</title>
+  <style>
+    :root {
+      --bg:#f6f7fb; --surface:#fff; --text:#182230; --muted:#667085;
+      --line:#e7eaf0; --primary:#635bff; --primary-dark:#5148e5;
+      --green:#15966a; --red:#d64545; --amber:#b7791f;
+      --shadow:0 10px 30px rgba(24,34,48,.06); --radius:18px;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    button,input,textarea,select{font:inherit}
+    button{cursor:pointer}
+    .app{max-width:1160px;margin:0 auto;padding:36px 24px 56px}
+    header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:30px}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{width:42px;height:42px;border-radius:13px;background:var(--primary);display:grid;place-items:center;color:white;font-size:22px;font-weight:800;box-shadow:0 7px 15px #635bff40}
+    h1{font-size:22px;line-height:1.2;margin:0;letter-spacing:-.5px}
+    .tagline{font-size:13px;color:var(--muted);margin-top:3px}
+    .today{font-size:13px;color:var(--muted);text-align:right}
+    .welcome{margin-bottom:24px}
+    .welcome h2{font-size:27px;letter-spacing:-.8px;margin:0 0 5px}
+    .welcome p{margin:0;color:var(--muted)}
+    .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:24px 0}
+    .stat{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:17px 18px;box-shadow:var(--shadow)}
+    .stat-label{font-size:12px;color:var(--muted);font-weight:600}
+    .stat-value{font-size:27px;font-weight:750;letter-spacing:-.7px;margin-top:5px}
+    .stat-icon{float:right;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:17px;background:#f0efff}
+    .toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:28px 0 15px}
+    .toolbar h3{margin:0;font-size:17px}
+    .btn{border:0;border-radius:11px;padding:10px 15px;font-weight:650;transition:.15s}
+    .btn-primary{background:var(--primary);color:white;box-shadow:0 5px 12px #635bff30}
+    .btn-primary:hover{background:var(--primary-dark);transform:translateY(-1px)}
+    .btn-light{background:#f1f2f7;color:#344054}
+    .btn-light:hover{background:#e8e9f1}
+    .filters{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:15px}
+    .search{flex:1;min-width:190px;position:relative}
+    .search input{width:100%;padding:10px 13px 10px 37px;border:1px solid var(--line);border-radius:11px;background:white;outline:none}
+    .search span{position:absolute;left:13px;top:8px;color:#98a2b3}
+    select{border:1px solid var(--line);border-radius:11px;padding:10px 34px 10px 12px;background:white;color:#344054;outline:none}
+    .tabs{display:flex;gap:5px;padding:4px;background:#eceef4;border-radius:12px;width:max-content;margin:0 0 16px}
+    .tab{border:0;background:transparent;color:var(--muted);padding:7px 13px;border-radius:9px;font-size:13px;font-weight:650}
+    .tab.active{background:white;color:var(--text);box-shadow:0 1px 4px #10182812}
+    .task-list{display:grid;gap:10px}
+    .task{display:flex;align-items:flex-start;gap:13px;padding:17px 18px;background:white;border:1px solid var(--line);border-radius:15px;box-shadow:var(--shadow)}
+    .check{appearance:none;flex:0 0 19px;width:19px;height:19px;border:1.7px solid #c6cbd5;border-radius:6px;margin:3px 0 0;cursor:pointer;display:grid;place-items:center}
+    .check:checked{background:var(--green);border-color:var(--green)}
+    .check:checked:after{content:"✓";color:white;font-size:13px;font-weight:800}
+    .task-main{min-width:0;flex:1}
+    .task-title{font-weight:680;overflow-wrap:anywhere}
+    .task.done .task-title{text-decoration:line-through;color:#98a2b3}
+    .task-description{font-size:13px;color:var(--muted);margin-top:3px;overflow-wrap:anywhere}
+    .meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:9px}
+    .pill{font-size:11px;font-weight:700;padding:3px 8px;border-radius:20px;background:#f2f4f7;color:#475467}
+    .priority-high{background:#fff0ef;color:#c03935}
+    .priority-medium{background:#fff6e5;color:#a56608}
+    .priority-low{background:#eaf8f1;color:#168458}
+    .due{font-size:12px;color:var(--muted)}
+    .due.overdue{color:var(--red);font-weight:650}
+    .task-actions{display:flex;gap:5px}
+    .icon-btn{border:0;background:transparent;color:#98a2b3;border-radius:8px;padding:7px;font-size:16px}
+    .icon-btn:hover{background:#f2f4f7;color:#344054}
+    .empty{background:white;border:1px dashed #d7dbe5;border-radius:16px;text-align:center;padding:48px 20px;color:var(--muted)}
+    .empty strong{display:block;color:var(--text);font-size:16px;margin:9px 0 3px}
+    .empty-icon{font-size:30px}
+    .modal-backdrop{position:fixed;inset:0;background:#10182880;display:none;align-items:center;justify-content:center;padding:18px;z-index:10}
+    .modal-backdrop.open{display:flex}
+    .modal{width:min(100%,480px);background:white;border-radius:19px;padding:23px;box-shadow:0 25px 70px #10182840}
+    .modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+    .modal-head h3{margin:0;font-size:19px}
+    .close{border:0;background:#f2f4f7;border-radius:9px;width:32px;height:32px;font-size:19px;color:#667085}
+    .field{display:grid;gap:6px;margin-bottom:14px}
+    .field label{font-size:13px;font-weight:650;color:#344054}
+    .field input,.field textarea,.field select{width:100%;border:1px solid #d9dde6;border-radius:10px;padding:10px 12px;outline:none;background:white}
+    .field input:focus,.field textarea:focus,.field select:focus,.search input:focus{border-color:var(--primary);box-shadow:0 0 0 3px #635bff18}
+    .field textarea{min-height:85px;resize:vertical}
+    .form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:20px}
+    .toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,20px);background:#182230;color:white;padding:10px 15px;border-radius:10px;font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:20}
+    .toast.show{opacity:1;transform:translate(-50%,0)}
+    footer{text-align:center;color:#98a2b3;font-size:12px;margin-top:32px}
+    @media(max-width:700px){.app{padding:23px 15px 40px}.stats{grid-template-columns:repeat(2,1fr);gap:10px}.stat{padding:14px}.welcome h2{font-size:23px}.today{display:none}.toolbar{align-items:flex-start}.filters{display:grid;grid-template-columns:1fr 1fr}.search{grid-column:1/-1}.task{padding:14px 12px}.task-actions{gap:0}.form-row{grid-template-columns:1fr}}
+    @media(max-width:390px){.toolbar{flex-direction:column}.toolbar .btn{width:100%}.tabs{width:100%;justify-content:space-between}.tab{padding:7px 9px}}
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div class="brand">
+        <div class="logo">✓</div>
+        <div><h1>Taskflow</h1><div class="tagline">A little more organized, every day.</div></div>
+      </div>
+      <div class="today" id="today"></div>
+    </header>
+
+    <section class="welcome">
+      <h2>Your tasks, in one place.</h2>
+      <p>Capture what needs doing and keep your day moving.</p>
+    </section>
+
+    <section class="stats" aria-label="Task summary">
+      <div class="stat"><span class="stat-icon">☰</span><div class="stat-label">Total tasks</div><div class="stat-value" id="totalCount">0</div></div>
+      <div class="stat"><span class="stat-icon">◷</span><div class="stat-label">To do</div><div class="stat-value" id="pendingCount">0</div></div>
+      <div class="stat"><span class="stat-icon">✓</span><div class="stat-label">Completed</div><div class="stat-value" id="completedCount">0</div></div>
+      <div class="stat"><span class="stat-icon">⚑</span><div class="stat-label">Overdue</div><div class="stat-value" id="overdueCount">0</div></div>
+    </section>
+
+    <div class="toolbar">
+      <h3>My task list</h3>
+      <button class="btn btn-primary" id="addTaskBtn">＋ Add a task</button>
+    </div>
+
+    <div class="filters">
+      <label class="search"><span>⌕</span><input id="searchInput" type="search" placeholder="Search tasks..." aria-label="Search tasks"></label>
+      <select id="priorityFilter" aria-label="Filter by priority"><option value="all">All priorities</option><option value="high">High priority</option><option value="medium">Medium priority</option><option value="low">Low priority</option></select>
+      <select id="sortSelect" aria-label="Sort tasks"><option value="created">Newest first</option><option value="due">Due date</option><option value="priority">Priority</option></select>
+    </div>
+
+    <nav class="tabs" aria-label="Task status filter">
+      <button class="tab active" data-filter="all">All</button>
+      <button class="tab" data-filter="pending">To do</button>
+      <button class="tab" data-filter="completed">Completed</button>
+    </nav>
+
+    <section id="taskList" class="task-list" aria-live="polite"></section>
+    <footer>Your tasks are saved in this browser on this device.</footer>
+  </main>
+
+  <div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <form class="modal" id="taskForm">
+      <div class="modal-head"><h3 id="modalTitle">Add a task</h3><button class="close" type="button" id="closeModal" aria-label="Close">×</button></div>
+      <div class="field"><label for="taskTitle">Task title *</label><input id="taskTitle" maxlength="100" required placeholder="e.g. Prepare project proposal"></div>
+      <div class="field"><label for="taskDescription">Description</label><textarea id="taskDescription" maxlength="500" placeholder="Add a few details (optional)"></textarea></div>
+      <div class="form-row">
+        <div class="field"><label for="taskPriority">Priority</label><select id="taskPriority"><option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option></select></div>
+        <div class="field"><label for="taskDueDate">Due date</label><input id="taskDueDate" type="date"></div>
+      </div>
+      <div class="modal-actions"><button class="btn btn-light" type="button" id="cancelBtn">Cancel</button><button class="btn btn-primary" type="submit">Save task</button></div>
+    </form>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = "taskflow.tasks.v1";
+      const $ = (id) => document.getElementById(id);
+      let tasks = loadTasks();
+      let activeFilter = "all";
+      let editingId = null;
+      let toastTimer;
+
+      function loadTasks() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+          return Array.isArray(saved) ? saved : [];
+        } catch { return []; }
+      }
+      function persist() { localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks)); }
+      function dateOnly(value) {
+        if (!value) return null;
+        const [y,m,d] = value.split("-").map(Number);
+        return new Date(y, m - 1, d);
+      }
+      function formatDate(value) {
+        const date = dateOnly(value);
+        return date ? date.toLocaleDateString(undefined, {month:"short", day:"numeric", year:"numeric"}) : "";
+      }
+      function isOverdue(task) {
+        return !task.completed && task.dueDate && dateOnly(task.dueDate) < dateOnly(new Date().toISOString().slice(0,10));
+      }
+      function escapeHtml(value) {
+        return String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+      }
+      function showToast(message) {
+        $("toast").textContent = message;
+        $("toast").classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => $("toast").classList.remove("show"), 2200);
+      }
+      function render() {
+        const completed = tasks.filter(t => t.completed).length;
+        $("totalCount").textContent = tasks.length;
+        $("pendingCount").textContent = tasks.length - completed;
+        $("completedCount").textContent = completed;
+        $("overdueCount").textContent = tasks.filter(isOverdue).length;
+
+        const query = $("searchInput").value.trim().toLowerCase();
+        const priority = $("priorityFilter").value;
+        let visible = tasks.filter(t => {
+          const matchesStatus = activeFilter === "all" || (activeFilter === "completed" ? t.completed : !t.completed);
+          const matchesQuery = !query || (t.title + " " + (t.description || "")).toLowerCase().includes(query);
+          return matchesStatus && matchesQuery && (priority === "all" || t.priority === priority);
+        });
+        const sort = $("sortSelect").value;
+        visible.sort((a,b) => {
+          if (sort === "due") return (a.dueDate || "9999").localeCompare(b.dueDate || "9999");
+          if (sort === "priority") return ({high:0,medium:1,low:2}[a.priority] - {high:0,medium:1,low:2}[b.priority]);
+          return b.createdAt - a.createdAt;
+        });
+
+        $("taskList").innerHTML = visible.length ? visible.map(task => `
+          <article class="task ${task.completed ? "done" : ""}">
+            <input class="check" type="checkbox" aria-label="Mark ${escapeHtml(task.title)} as ${task.completed ? "to do" : "completed"}" data-action="toggle" data-id="${task.id}" ${task.completed ? "checked" : ""}>
+            <div class="task-main">
+              <div class="task-title">${escapeHtml(task.title)}</div>
+              ${task.description ? `<div class="task-description">${escapeHtml(task.description)}</div>` : ""}
+              <div class="meta">
+                <span class="pill priority-${task.priority}">${task.priority[0].toUpperCase()+task.priority.slice(1)} priority</span>
+                ${task.completed ? '<span class="pill">Completed</span>' : ""}
+                ${task.dueDate ? `<span class="due ${isOverdue(task) ? "overdue" : ""}">${isOverdue(task) ? "Overdue · " : "Due · "}${formatDate(task.dueDate)}</span>` : ""}
+              </div>
+            </div>
+            <div class="task-actions">
+              <button class="icon-btn" data-action="edit" data-id="${task.id}" aria-label="Edit task" title="Edit">✎</button>
+              <button class="icon-btn" data-action="delete" data-id="${task.id}" aria-label="Delete task" title="Delete">⌫</button>
+            </div>
+          </article>`).join("") : `
+          <div class="empty"><div class="empty-icon">${tasks.length ? "⌕" : "✦"}</div>
+            <strong>${tasks.length ? "No matching tasks" : "Nothing on your list yet"}</strong>
+            ${tasks.length ? "Try changing your search or filters." : "Add your first task and make a start."}
+          </div>`;
+        document.querySelectorAll(".tab").forEach(tab => tab.classList.toggle("active", tab.dataset.filter === activeFilter));
+      }
+      function openModal(task = null) {
+        editingId = task ? task.id : null;
+        $("modalTitle").textContent = task ? "Edit task" : "Add a task";
+        $("taskTitle").value = task?.title || "";
+        $("taskDescription").value = task?.description || "";
+        $("taskPriority").value = task?.priority || "medium";
+        $("taskDueDate").value = task?.dueDate || "";
+        $("modalBackdrop").classList.add("open");
+        $("taskTitle").focus();
+      }
+      function closeModal() { $("modalBackdrop").classList.remove("open"); $("taskForm").reset(); editingId = null; }
+      $("addTaskBtn").addEventListener("click", () => openModal());
+      $("closeModal").addEventListener("click", closeModal);
+      $("cancelBtn").addEventListener("click", closeModal);
+      $("modalBackdrop").addEventListener("click", e => { if (e.target === $("modalBackdrop")) closeModal(); });
+      document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
+
+      $("taskForm").addEventListener("submit", e => {
+        e.preventDefault();
+        const title = $("taskTitle").value.trim();
+        if (!title) return;
+        const values = {title, description:$("taskDescription").value.trim(), priority:$("taskPriority").value, dueDate:$("taskDueDate").value};
+        if (editingId) {
+          tasks = tasks.map(t => t.id === editingId ? {...t, ...values} : t);
+          showToast("Task updated");
+        } else {
+          tasks.unshift({id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())), ...values, completed:false, createdAt:Date.now()});
+          showToast("Task added");
+        }
+        persist(); closeModal(); render();
+      });
+
+      $("taskList").addEventListener("click", e => {
+        const control = e.target.closest("[data-action]");
+        if (!control) return;
+        const task = tasks.find(t => t.id === control.dataset.id);
+        if (!task) return;
+        if (control.dataset.action === "toggle") {
+          task.completed = control.checked;
+          persist(); render(); showToast(task.completed ? "Task completed" : "Task reopened");
+        } else if (control.dataset.action === "edit") openModal(task);
+        else if (control.dataset.action === "delete" && confirm(`Delete "${task.title}"?`)) {
+          tasks = tasks.filter(t => t.id !== task.id); persist(); render(); showToast("Task deleted");
+        }
+      });
+      document.querySelectorAll(".tab").forEach(tab => tab.addEventListener("click", () => {activeFilter = tab.dataset.filter; render();}));
+      $("searchInput").addEventListener("input", render);
+      $("priorityFilter").addEventListener("change", render);
+      $("sortSelect").addEventListener("change", render);
+
+      $("today").textContent = new Date().toLocaleDateString(undefined, {weekday:"long", month:"long", day:"numeric"});
+      render();
+    })();
+  </script>
+</body>
+</html>
